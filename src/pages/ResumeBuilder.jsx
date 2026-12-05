@@ -1,22 +1,21 @@
+import { findResumeTemplate } from '../data/resumeTemplates';
 import React, { useEffect, useState, useRef } from "react";
 import { useParams } from "react-router-dom";
 import { Link } from "react-router-dom";
 import { useReactToPrint } from "react-to-print";
 import {
-  ArrowLeftIcon,
+  Save,
+  Check,
+  Loader2,
+  PanelLeft,
   Briefcase,
-  ChevronLeft,
-  ChevronRight,
   DownloadIcon,
   EyeIcon,
   EyeOffIcon,
   FileText,
   Folder,
   GraduationCap,
-  Info,
-  Share,
   Share2Icon,
-  Sparkle,
   Sparkles,
   User,
 } from "lucide-react";
@@ -30,7 +29,7 @@ import EducationForm from "../components/EducationForm";
 import ProjectForm from "../components/ProjectForm.jsx";
 import Skills from "../components/Skills.jsx";
 import ResumeChatbot from "../components/ResumeChatbot.jsx";
-import AiResumeLoader from "../components/AiResumeLoader.jsx";
+import "./ResumeBuilder.css";
 import api from "../config/api.js";
 import { useSelector } from "react-redux";
 import toast from "react-hot-toast";
@@ -39,17 +38,24 @@ import toast from "react-hot-toast";
 const ResumeBuilder = () => {
   const { resumeId } = useParams();
   const [loading, setLoading] = useState(true);
+  const [workspaceTab, setWorkspaceTab] = useState("details");
+  const [mobileView, setMobileView] = useState("editor");
+  const [isSaving, setIsSaving] = useState(false);
+  const [savedSnapshot, setSavedSnapshot] = useState(null);
+  const [visibilitySaving, setVisibilitySaving] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   const [aiGenerating, setAiGenerating] = useState(false);
   const [resumeData, setResumeData] = useState({
     _id: "",
     title: "",
     professional_summary: "",
-    personal_info: {}, // G�� fixed spelling
+    personal_info: {},
     experience: [],
     education: [],
     projects: [],
     skills: [],
-    tamplates: [],
+    template: "classic",
+    professionalSummary: "",
     accent_color: "#3b82f6",
     public: false,
   });
@@ -58,6 +64,7 @@ const ResumeBuilder = () => {
   const loadExistingResume = async () => {
     if (!token) return;
     setLoading(true);
+    setLoadError(false);
     try {
       const response = await api.get(`/api/resumes/get/${resumeId}`, {
         headers: {
@@ -79,6 +86,10 @@ const ResumeBuilder = () => {
           skills: fetchedData.skills || [],
         });
 
+        setSavedSnapshot(JSON.stringify({ ...fetchedData,
+          professionalSummary: fetchedData.professional_summary || "",
+          personal_info: fetchedData.personal_info || {}, experience: fetchedData.experience || [],
+          education: fetchedData.education || [], projects: fetchedData.projects || [], skills: fetchedData.skills || [] }));
         document.title = fetchedData.title || "Resume Builder";
       }
     } catch (error) {
@@ -86,6 +97,7 @@ const ResumeBuilder = () => {
       if (error.response?.status === 401) {
         localStorage.removeItem('token');
       }
+      setLoadError(true);
       toast.error("Failed to fetch resume data");
     } finally {
       setLoading(false);
@@ -123,7 +135,7 @@ const ResumeBuilder = () => {
   });
 
   const sections = [
-    { id: "personal", name: "personal Info", icon: User },
+    { id: "personal", name: "Personal", icon: User },
     { id: "summary", name: "Summary", icon: FileText },
     { id: "experience", name: "Experience", icon: Briefcase },
     { id: "education", name: "Education", icon: GraduationCap },
@@ -135,45 +147,48 @@ const ResumeBuilder = () => {
 
     loadExistingResume();
 
-  }, []);
+  }, [resumeId, token]);
 
   const changeResumeVisibility = async () => {
+    setVisibilitySaving(true);
     try {
       const formData = new FormData();
       formData.append("resumeId", resumeId);
       formData.append("resumeData", JSON.stringify({ public: !resumeData.public }));
       const { data } = await api.put('/api/resumes/update', formData, {
         headers: {
-          Authorization: token
+          Authorization: token, "Content-Type": "multipart/form-data"
         }
       })
-      setResumeData({ ...resumeData, public: !resumeData.public });
+      const isPublic = data.resume.public;
+      setResumeData(prev => ({ ...prev, public: isPublic }));
+      setSavedSnapshot(prev => prev ? JSON.stringify({ ...JSON.parse(prev), public: isPublic }) : prev);
       toast.success(data.message);
 
     } catch (error) {
       console.error("Error updating resume visibility:", error);
       toast.error("Failed to update resume visibility");
+    } finally {
+      setVisibilitySaving(false);
     }
   };
 
-  const ShareResume = () => {
-    const frontendURl = window.location.href.split(`/app/`)[0];
-    const resumeURL = frontendURl + '/view/' + resumeId;
-    if (navigator.share) {
-      navigator.share({ url: resumeURL, text: "My Resume" })
-    } else {
-      alert("Share is not supported on this browser.")
+  const ShareResume = async () => {
+    const url = `${window.location.origin}/view/${resumeId}`;
+    try {
+      if (navigator.share) await navigator.share({ url, title: resumeData.title || "My resume" });
+      else { await navigator.clipboard.writeText(url); toast.success("Resume link copied"); }
+    } catch (error) {
+      if (error.name !== "AbortError") toast.error("Could not share the resume link");
     }
-  }
+  };
 
-  const DownloadResume = () => {
-    // Make sure the resume data is saved before downloading
-    saveResume().then(() => {
-      // Small delay so React re-renders with the latest data
-      setTimeout(() => handlePrint(), 150);
-    });
-  }
+  const DownloadResume = async () => {
+    if (await saveResume()) setTimeout(() => handlePrint(), 150);
+  };
   const saveResume = async () => {
+    if (isSaving) return false;
+    setIsSaving(true);
     try {
       let updatedResumeData = structuredClone(resumeData);
 
@@ -181,7 +196,7 @@ const ResumeBuilder = () => {
       updatedResumeData.professional_summary = resumeData.professionalSummary;
       delete updatedResumeData.professionalSummary; // Remove the camelCase version
 
-      if (typeof resumeData.personal_info.image === 'object') {
+      if (resumeData.personal_info.image instanceof File) {
         delete updatedResumeData.personal_info.image;
       }
 
@@ -190,29 +205,32 @@ const ResumeBuilder = () => {
       formData.append("resumeData", JSON.stringify(updatedResumeData));
 
       removeBackground && formData.append("removeBackground", "yes");
-      typeof resumeData.personal_info.image === 'object' && formData.append("image", resumeData.personal_info.image);
+      resumeData.personal_info.image instanceof File && formData.append("image", resumeData.personal_info.image);
 
       const { data } = await api.put('/api/resumes/update', formData, {
-        headers: { Authorization: token }
+        headers: { Authorization: token, "Content-Type": "multipart/form-data" }
       });
 
       // FIX: After saving, map the response back to local state format
-      setResumeData({
-        ...data.resume,
-        professionalSummary: data.resume.professional_summary || ""
-      });
+      const saved = { ...data.resume, professionalSummary: data.resume.professional_summary || "" };
+      setResumeData(saved);
+      setSavedSnapshot(JSON.stringify(saved));
 
       toast.success(data.message);
+      return true;
     } catch (error) {
       console.error("Error saving resume:", error);
       toast.error("Failed to save resume");
+      return false;
+    } finally {
+      setIsSaving(false);
     }
   }
   const handleAiResumeUpdate = async (generatedData) => {
     setResumeData((prev) => ({
       ...prev,
       // Merge Top level fields
-      professionalSummary: generatedData.professional_summary || prev.professionalSummary,
+      professionalSummary: generatedData.professional_summary ?? prev.professionalSummary,
       skills: generatedData.skills || prev.skills,
 
       // Merge Nested Objects carefully
@@ -221,125 +239,76 @@ const ResumeBuilder = () => {
         ...generatedData.personal_info,
       },
 
-      // Replace arrays completely or append? (Usually replace for "Generate" action)
-      experience: generatedData.experience || [],
-      education: generatedData.education || [],
-      projects: generatedData.projects || [],
+      experience: generatedData.experience ?? prev.experience,
+      education: generatedData.education ?? prev.education,
+      projects: generatedData.projects ?? prev.projects,
 
     }));
-    // Save immediately after AI update
-    // saveResume();
   };
 
 
 
 
+  const hasChanges = savedSnapshot !== null && JSON.stringify(resumeData) !== savedSnapshot;
+  const busy = loading || loadError || isSaving || aiGenerating || visibilitySaving;
+
   return (
-    <div className="min-h-screen   bg-gray-50 text-gray-900">
-      {/* Header / Back Button */}
-      <div
-        className="sticky top-0 z-10 border-b border-gray-400 shadow-sm px-6 py-3 flex items-center gap-2"
-      >
-        <Link
-          to="/app"
-          className="flex items-center gap-2 text-sm font-medium text-gray-600 hover:text-green-600 transition"
-        >
-          <ArrowLeftIcon className="size-4" />
-          <span className="hover:text-green-500">
-            Back to Dashboard
+    <main className="builder-workspace">
+      <header className="builder-topbar no-print">
+        <div className="builder-document">
+          <Link to="/app" className="builder-back" aria-label="Back to dashboard"><PanelLeft size={20} /></Link>
+          <div className="min-w-0">
+            <div className="builder-eyebrow">RESUME WORKSPACE</div>
+            <h1>{resumeData.title || "Untitled resume"}</h1>
+          </div>
+        </div>
+        <div className="builder-actions">
+          <span className="builder-save-status" role="status">
+            {isSaving ? <Loader2 size={14} className="animate-spin" /> : hasChanges ? <span className="builder-unsaved-dot" /> : <Check size={14} />}
+            {loadError ? "Unable to load resume" : loading ? "Loading resume" : isSaving ? "Saving..." : hasChanges ? "Unsaved changes" : "All changes saved"}
           </span>
+          <button className="builder-button" onClick={saveResume} disabled={busy}><Save size={16} /> Save changes</button>
+          <button className="builder-button builder-button-primary" onClick={DownloadResume} disabled={busy}><DownloadIcon size={16} /> Export PDF</button>
+        </div>
+      </header>
 
-        </Link>
-
-      </div>
-      <div className="border border-l-0 border-r-0  flex gap-3 w-full text-black overflow-hidden">
-        <div className="animate-move-right w-full md:whitespace-nowrap md:[word-spacing:8px] tracking-wide">
-          Please Click On Save Changes button to save your resume changes
+      <div className="builder-intro no-print">
+        <div><h2>Your next chapter starts here.</h2><p>Shape your story, refine the details, and make a strong first impression.</p></div>
+        <div className="builder-mobile-switch" aria-label="Workspace view">
+          <button aria-pressed={mobileView === "editor"} onClick={() => setMobileView("editor")}>Edit resume</button>
+          <button aria-pressed={mobileView === "preview"} onClick={() => setMobileView("preview")}>Live preview</button>
         </div>
       </div>
 
-      {/* Main Content */}
-      <div className="max-w-7xl  mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="grid lg:grid-cols-12 gap-8">
-          {/* Left Panel - Form */}
-          <div
-            className="lg:col-span-5 border  mt-10 border-gray-400 bg-white rounded-2xl shadow p-6 relative"
-          >
-            <div className="relative mb-6">
-              {/* Progress Bar */}
-              <hr
-                className="absolute top-0 h-1 rounded-full bg-transparent right-0 left-0 border border-gray-200"
-              />
-              <hr
-                className="absolute top-0 left-0 h-1 bg-gradient-to-r from-green-500 to-green-600 border-none transition-all duration-300 rounded-full origin-right"
-                style={{
-                  width: `${(activeSectionIndex * 100) / (sections.length - 1)
-                    }%`, // flips progress direction to start from right
-                }}
-              />
-            </div>
-
-            {/* section naviagtion */}
-            <div className="flex justify-between items-center border-b  py-1 mb-6 border-gray-300">
-              {/* Template <TemplateSelector></TemplateSelector> */}
-              <div className="flex justify-between items-center gap-2">
-                <TemplateSelector
-                  SelectedTemplate={resumeData.template}
-                  onChange={(template) =>
-                    setResumeData((prev) => ({ ...prev, template }))
-                  }
-                />
-                <ColorPicker
-                  selectedColor={resumeData.accent_color}
-                  onChange={(color) =>
-                    setResumeData((prev) => ({ ...prev, accent_color: color }))
-                  }
-                />
-              </div>
-
-              <div className="flex items-center justify-end md:gap-1 gap-1 ">
-                {activeSectionIndex !== 0 && (
-                  <button
-                    onClick={() =>
-                      setActiveSectionIndex((previousIndex) =>
-                        Math.max(previousIndex - 1, 0)
-                      )
-                    }
-                    disabled={activeSectionIndex === 0}
-                    className="flex items-center gap-1 md:px-4 px-1 py-2 md:py-2 rounded-lg text-sm font-medium text-gray-700 border border-gray-300 bg-white hover:bg-gray-100 transition-all duration-200 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    <ChevronLeft className="w-4 h-4" />
-                    Previous
-                  </button>
-                )}
-
-                <button
-                  onClick={() => {
-                    // Save the resume
-                    saveResume();
-
-                    // Move to the next section
-                    setActiveSectionIndex((previousIndex) =>
-                      Math.min(previousIndex + 1, sections.length - 1)
-                    );
-                  }}
-                  className={`flex items-center gap-1 px-4 py-2 rounded-lg text-sm font-medium text-white bg-green-500 hover:bg-green-600 transition-all duration-200 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed ${activeSectionIndex === sections.length - 1 ? "opacity-50" : ""}`}
-                  disabled={activeSectionIndex === sections.length - 1}
-                >
-                  Next
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-
-              </div>
-            </div>
-            {/* form content */}
-            <div className="space-y-6 ">
+      {loadError && <div className="builder-load-error no-print" role="alert"><span>We could not load this resume. Please try again before editing.</span><button className="builder-button" onClick={loadExistingResume}>Retry</button></div>}
+      <div className="builder-grid">
+        <section className={`builder-editor no-print ${mobileView !== "editor" ? "builder-mobile-hidden" : ""}`} aria-label="Resume editor">
+          <div className="builder-mode-tabs" role="tablist" aria-label="Editing mode" onKeyDown={event => {
+            if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
+              event.preventDefault();
+              const nextTab = event.key === "Home" ? "details" : event.key === "End" ? "assistant" : workspaceTab === "details" ? "assistant" : "details";
+              setWorkspaceTab(nextTab);
+              document.getElementById(`${nextTab}-tab`)?.focus();
+            }
+          }}>
+            <button id="details-tab" role="tab" tabIndex={workspaceTab === "details" ? 0 : -1} aria-selected={workspaceTab === "details"} aria-controls="details-panel" onClick={() => setWorkspaceTab("details")}><FileText size={17} /> Your details</button>
+            <button id="assistant-tab" role="tab" tabIndex={workspaceTab === "assistant" ? 0 : -1} aria-selected={workspaceTab === "assistant"} aria-controls="assistant-panel" onClick={() => setWorkspaceTab("assistant")}><Sparkles size={17} /> AI assistant <span className="builder-ai-badge">AI</span></button>
+          </div>
+          <div id="details-panel" role="tabpanel" aria-labelledby="details-tab" hidden={workspaceTab !== "details"}>
+            <nav className="builder-sections" aria-label="Resume sections">
+              {sections.map((section, index) => {
+                const Icon = section.icon;
+                return <button key={section.id} aria-current={index === activeSectionIndex ? "step" : undefined} onClick={() => setActiveSectionIndex(index)}><Icon size={17} /><span>{section.name}</span></button>;
+              })}
+            </nav>
+            <fieldset disabled={busy} className="builder-form-content">
               {activeSection.id === "personal" && (
                 <PersonalInfo
                   data={resumeData.personal_info}
                   onchange={(data) =>
                     setResumeData((prev) => ({ ...prev, personal_info: data }))
                   }
+                  hidePhoto={Boolean(findResumeTemplate(resumeData.template))}
                   removeBackground={removeBackground}
                   setRemoveBackground={setRemoveBackground}
                 />
@@ -405,85 +374,48 @@ const ResumeBuilder = () => {
                 />
               )}
 
-            </div>
-            <button onClick={() => toast.promise(saveResume, { loading: 'Saving...' })} className="bg-gradient-to-br from-green-400 to-green-500 ring-green-700 mt-4 px-6 py-2 rounded-lg text-green ring">Save Changes</button>
-            {/* You can add form content here */}
-            {/* <p className="text-gray-500 text-sm">Form section will go here...</p> */}
+
+            </fieldset>
+            <footer className="builder-editor-footer">
+              <span>Section {activeSectionIndex + 1} of {sections.length}</span>
+              <div className="flex gap-2">
+                <button className="builder-button" disabled={activeSectionIndex === 0} onClick={() => setActiveSectionIndex(i => i - 1)}>Previous</button>
+                <button className="builder-button builder-button-primary" disabled={busy} onClick={() => activeSectionIndex === sections.length - 1 ? saveResume() : setActiveSectionIndex(i => i + 1)}>{activeSectionIndex === sections.length - 1 ? "Save resume" : "Next section"}</button>
+              </div>
+            </footer>
+            <div className="builder-assistant-tip"><Sparkles size={18} /><p>Need a starting point? <button onClick={() => setWorkspaceTab("assistant")}>Build with your AI assistant</button></p></div>
           </div>
+          <div id="assistant-panel" role="tabpanel" aria-labelledby="assistant-tab" hidden={workspaceTab !== "assistant"}>
+            <ResumeChatbot onUpdateResume={handleAiResumeUpdate} currentResume={resumeData} onLoadingChange={setAiGenerating} disabled={loading || loadError || isSaving || visibilitySaving} active={workspaceTab === "assistant"} />
+          </div>
+        </section>
 
-          {/* Right Panel - Resume Preview */}
-          <div className="lg:col-span-7 max-lg:mt-6">
-
-            <div className="relative md:justify-end mb-3 justify-center flex w-full">
-              <div className="flex  md:mr-11 flex-wrap items-center gap-2 sm:gap-3">
-                {/* Share Button: Only shows if public */}
-                {resumeData.public && (
-                  <button onClick={ShareResume} className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-950 shadow-sm transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-slate-950">
-                    <Share2Icon className="size-4" />
-                    <span className="sr-only">Share</span>
-                  </button>
-                )}
-
-                {/* Visibility Toggle Button */}
-                <button
-                  onClick={changeResumeVisibility}
-                  className={`inline-flex h-9 items-center justify-center gap-2 rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-slate-950 shadow-sm border 
-                  ${resumeData.public
-                      ? "border-green-200 bg-green-50 text-green-700 hover:bg-green-100"
-                      : "border-slate-200 bg-white text-slate-600 hover:bg-slate-100"
-                    }`}
-                >
-                  {resumeData.public ? <EyeIcon className="size-4" /> : <EyeOffIcon className="size-4" />}
-                  <span>{resumeData.public ? "Public" : "Private"}</span>
-                </button>
-
-                {/* Primary Download Button */}
-                <button onClick={DownloadResume} className="inline-flex h-9 border items-center justify-center gap-2 rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-slate-50 shadow transition-colors hover:bg-slate-900/90 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-slate-950 active:scale-95">
-                  <DownloadIcon className="size-4" />
-                  <span className="hidden sm:inline">Download</span>
-                  <span className="sm:hidden">PDF</span>
-                </button>
-              </div>
-            </div>
-
-            <div id="resume-print-area" className="relative lg:col-span-7 max-lg:mt-6">
-              {/* ... visibility and download buttons ... */}
-
-              {/* Wrap ONLY the component you want to print.
-                  The `resume-print` class is what the @media print
-                  CSS keys on to make only this region visible
-                  (everything else gets visibility: hidden). */}
-              <div className="resume-content-to-print resume-print" ref={contentRef}>
-                <ResumePreview
-                  data={resumeData}
-                  template={resumeData.template}
-                  accentColor={resumeData.accent_color}
-                  isLoading={loading || aiGenerating}
-                />
-              </div>
-
-              {/* Multi-stage animation shown only while the AI is writing the resume */}
-              <AiResumeLoader visible={aiGenerating} />
-            </div>
-            <ResumeChatbot onUpdateResume={handleAiResumeUpdate}
-              currentResume={resumeData}
-              onLoadingChange={setAiGenerating}
-            />
-
-            <div className="border border-l-0 border-r-0 flex gap-3 w-full text-black overflow-hidden">
-              {/* ... Warning Banner ... */}
-            </div>
-
-            {/* ... Main Content Grid ... */}
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-              {/* ... Rest of your existing JSX ... */}
+        <section className={`builder-preview-panel ${mobileView !== "preview" ? "builder-mobile-hidden" : ""}`} aria-label="Live resume preview">
+          <div className="builder-preview-toolbar no-print">
+            <div><h2><EyeIcon size={17} /> Live preview</h2><p>Your changes appear as you type</p></div>
+            <fieldset className="builder-preview-tools" disabled={busy}>
+              <TemplateSelector SelectedTemplate={resumeData.template} onChange={template => setResumeData(prev => ({ ...prev, template }))} />
+              <ColorPicker selectedColor={resumeData.accent_color} onChange={accent_color => setResumeData(prev => ({ ...prev, accent_color }))} />
+            </fieldset>
+          </div>
+          <div className="builder-preview-canvas">
+            <div className="builder-paper-caption no-print"><span>{findResumeTemplate(resumeData.template)?.name || (resumeData.template || "classic").replaceAll("-", " ")} template</span><span>Resume preview</span></div>
+            <div className="resume-content-to-print resume-print builder-paper" ref={contentRef}>
+              <ResumePreview data={resumeData} template={resumeData.template} accentColor={resumeData.accent_color} isLoading={loading} />
             </div>
           </div>
-        </div>
+          <footer className="builder-preview-footer no-print">
+            <div><span className="builder-visibility-icon">{resumeData.public ? <EyeIcon size={16} /> : <EyeOffIcon size={16} />}</span><p><strong>{resumeData.public ? "Public resume" : "Only you can see this"}</strong><span>{resumeData.public ? "Anyone with your link can view it." : "Make it public when you are ready to share."}</span></p></div>
+            <div className="flex gap-2">
+              {resumeData.public && <button className="builder-button" onClick={ShareResume}><Share2Icon size={15} /> Share</button>}
+              <button className="builder-button" disabled={busy || visibilitySaving} onClick={changeResumeVisibility}>{visibilitySaving ? "Updating..." : resumeData.public ? "Make private" : "Make public"}</button>
+            </div>
+          </footer>
+          {aiGenerating && <div className="builder-generation-status no-print" role="status"><Loader2 size={16} className="animate-spin" /> Your assistant is preparing an update. It will appear here when ready.</div>}
+        </section>
       </div>
-    </div>
+    </main>
   );
 };
 
 export default ResumeBuilder;
-

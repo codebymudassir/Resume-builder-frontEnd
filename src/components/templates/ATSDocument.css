@@ -1,0 +1,152 @@
+.ats-document { --ats-gap: 19px; font-family: var(--ats-font); color: #191919; background: #fff; padding: 42px 45px; font-size: 14px; line-height: 1.45; min-height: 1050px; overflow-wrap: anywhere; }
+.ats-document * { font-family: inherit; }
+.ats-document .ats-nameplate { margin-bottom: 22px; }
+.ats-document h1 { font-family: var(--ats-name-font); font-size: var(--ats-name-size); line-height: 1.15; font-weight: 700; color: #111; margin: 0 0 7px; }
+.ats-document .ats-profession { font-size: 15px; margin-bottom: 5px; }
+.ats-document .ats-contacts { font-size: 12px; line-height: 1.6; }
+.ats-document section { margin-top: var(--ats-gap); }
+.ats-document h2 { font-size: 15px; font-weight: 700; line-height: 1.4; margin: 0 0 9px; color: #222; break-after: avoid; }
+.ats-document h3 { font-size: 14px; font-weight: 700; margin: 0; }
+.ats-document p { margin: 0; }
+.ats-document .ats-summary { white-space: pre-line; }
+.ats-document .ats-entry { margin-top: 12px; break-inside: avoid; }
+.ats-document .ats-entry-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 15px; }
+.ats-document .ats-dates { font-size: 12px; flex-shrink: 0; }
+.ats-document .ats-organization { font-style: italic; margin-top: 2px; }
+.ats-document ul { list-style: disc; padding-left: 19px; margin: 5px 0 0; }
+.ats-document li { padding-left: 1px; margin: 3px 0; }
+.ats-document .ats-link { font-size: 12px; margin-top: 3px; }
+.ats-header-center .ats-nameplate { text-align: center; }
+.ats-header-rule .ats-nameplate { border-bottom: 2px solid var(--ats-accent); padding-bottom: 17px; }
+.ats-heading-rule h2 { border-bottom: 1px solid var(--ats-accent); padding-bottom: 4px; }
+.ats-heading-double h2 { border-bottom: 3px double var(--ats-accent); padding-bottom: 4px; }
+.ats-heading-italic h2 { font-style: italic; font-size: 17px; }
+.ats-heading-smallcaps h2 { font-variant: small-caps; letter-spacing: .045em; font-size: 17px; }
+.ats-heading-mono h2 { font-family: 'Courier New', monospace; border-bottom: 1px solid #aeb8bc; padding-bottom: 4px; }
+.ats-uppercase h2 { text-transform: uppercase; letter-spacing: .07em; font-size: 13px; }
+.ats-density-compact { --ats-gap: 14px; padding: 36px 40px; line-height: 1.35; }
+.ats-density-compact .ats-entry { margin-top: 9px; }
+.ats-density-airy { --ats-gap: 24px; padding: 48px; line-height: 1.55; }
+.ats-dates-below .ats-entry-heading { display: block; }
+.ats-dates-below .ats-dates { margin: 2px 0; }
+@media print {
+  .ats-document { min-height: 0; padding: 12mm; font-size: 10.5pt; line-height: 1.4; }
+  .ats-document section { break-inside: auto; page-break-inside: auto; }
+  .ats-document .ats-entry { break-inside: avoid; page-break-inside: avoid; }
+  .ats-document h2 { break-after: avoid; page-break-after: avoid; }
+  .ats-document p, .ats-document li { orphans: 2; widows: 2; }
+}
+.ats-preview-container { width: 100%; position: relative; }
+@media print {
+  .ats-preview-container { height: auto !important; }
+  .ats-preview-sheet { transform: none !important; width: 100% !important; }
+}
+/* Distinct document compositions; all body sections retain a single reading column. */
+.ats-document .ats-contacts span { display: inline; }
+.ats-document .ats-contacts span:not(:last-child)::after { content: ' | '; white-space: pre; color: #68717a; }
+.ats-document .ats-role { font-style: italic; margin-top: 3px; }
+.ats-document .ats-date-eyebrow { font-size: 11px; letter-spacing: .06em; margin-bottom: 5px; color: #4e5963; }
+.ats-document .ats-inline-organization { font-weight: 400; }
+.ats-contact-stacked .ats-contacts span { display: block; }
+.ats-contact-stacked .ats-contacts span:not(:last-child)::after { content: none; }
+.ats-contact-lines .ats-contacts span:nth-child(3)::after { content: '\A'; white-space: pre; }
+.ats-contact-strip .ats-contacts { border-top: 1px solid #c7cdd1; border-bottom: 1px solid #c7cdd1; padding: 8px 0; margin-top: 12px; }
+.ats-layout-scholar { padding: 45px 53px; }
+.ats-layout-scholar .ats-nameplate { border-bottom: 3px double #222; padding-bottom: 18px; }
+.ats-layout-scholar h2 { border: 0; border-bottom: 3px double #666; font-variant: small-caps; font-size: 17px; padding-bottom: 3px; }
+.ats-layout-scholar .ats-section-education h3 { font-size: 16px; }
+.ats-layout-clarity { padding: 45px 50px; }
+.ats-layout-clarity .ats-nameplate { border-top: 7px solid var(--ats-accent); padding-top: 22px; }
+.ats-layout-clarity .ats-profession { text-transform: uppercase; letter-spacing: .14em; font-size: 12px; margin-top: 10px; }
+.ats-layout-clarity h2 { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; padding-bottom: 5px; border: 0; }
+.ats-layout-clarity .ats-entry + .ats-entry { border-top: 1px solid #e1e4e6; padding-top: 13px; }
+.ats-layout-engineer .ats-nameplate { border-left: 6px solid var(--ats-accent); padding: 5px 0 5px 20px; }
+.ats-layout-engineer h2 { background: #edf0f2; padding: 6px 10px; border: 1px solid #c8cfd4; font-size: 12px; letter-spacing: .1em; }
+.ats-layout-engineer .ats-section-skills p { line-height: 1.8; }
+.ats-layout-executive .ats-nameplate { background: #202f40; color: white; margin: -42px -45px 27px; padding: 34px 45px 26px; border: 0; }
+.ats-layout-executive .ats-nameplate h1 { color: white; font-weight: 400; }
+.ats-layout-executive .ats-profession { letter-spacing: .12em; text-transform: uppercase; font-size: 12px; margin-top: 13px; }
+.ats-layout-executive .ats-contacts { padding-top: 14px; border-top: 1px solid #81909f; margin-top: 14px; }
+.ats-layout-executive .ats-contacts span::after { color: #c7d1da; }
+.ats-layout-executive h2 { text-transform: uppercase; letter-spacing: .15em; font-family: Arial, sans-serif; font-size: 12px; border-bottom: 1px solid #7d8993; padding-bottom: 8px; }
+.ats-layout-executive h3 { font-size: 16px; }
+.ats-layout-graduate .ats-nameplate { border-top: 5px solid var(--ats-accent); padding-top: 23px; text-align: left; }
+.ats-layout-graduate h2 { border: 0; border-left: 4px solid var(--ats-accent); padding-left: 11px; font-size: 17px; }
+.ats-layout-graduate .ats-section-education { padding-bottom: 15px; border-bottom: 1px solid #ccd3d8; }
+.ats-layout-precision { padding: 35px 40px; }
+.ats-layout-precision .ats-nameplate { border: 1px solid #243746; padding: 20px; }
+.ats-layout-precision h2 { font-family: 'Courier New', monospace; border-top: 2px solid #273948; border-bottom: 0; padding-top: 7px; font-size: 13px; }
+.ats-layout-precision .ats-entry { padding-bottom: 10px; border-bottom: 1px dashed #c1c8cc; }
+.ats-layout-precision .ats-contacts { margin-top: 10px; font-family: 'Courier New', monospace; }
+.ats-layout-heritage .ats-nameplate { border-top: 3px double #111; border-bottom: 3px double #111; padding: 18px 0; }
+.ats-layout-heritage h1 { text-transform: uppercase; letter-spacing: .08em; }
+.ats-layout-heritage h2 { text-align: center; border-bottom: 1px solid #222; font-size: 13px; letter-spacing: .16em; }
+.ats-layout-heritage .ats-entry-heading h3 { font-size: 15px; }
+.ats-layout-minimalist { padding: 50px 55px; }
+.ats-layout-minimalist .ats-nameplate { margin-bottom: 35px; }
+.ats-layout-minimalist h1 { font-weight: 400; letter-spacing: -.06em; }
+.ats-layout-minimalist .ats-contacts { margin-top: 18px; border-left: 1px solid #9aa3aa; padding-left: 13px; }
+.ats-layout-minimalist h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .22em; border-top: 1px solid #b9c1c6; padding-top: 14px; }
+.ats-layout-minimalist .ats-entry { margin-top: 18px; }
+.ats-layout-research .ats-nameplate { border-left: 3px solid #263b47; padding-left: 20px; }
+.ats-layout-research .ats-contacts { margin-top: 12px; }
+.ats-layout-research h2 { font-size: 19px; border-bottom: 1px dotted #808b92; padding-bottom: 6px; }
+.ats-layout-research .ats-section-education .ats-entry { border-left: 1px solid #c1c8cd; padding-left: 15px; }
+.ats-layout-consultant .ats-nameplate { padding-bottom: 6px; }
+.ats-layout-consultant h1 { text-transform: uppercase; letter-spacing: .11em; font-size: 29px; }
+.ats-layout-consultant h2 { border-bottom: 2px solid #111; font-size: 12px; padding-bottom: 4px; }
+.ats-layout-consultant h3 { text-transform: uppercase; font-size: 13px; letter-spacing: .035em; }
+.ats-layout-developer .ats-nameplate { background: #1f2b35; color: white; padding: 27px 30px; border-radius: 0; margin-bottom: 26px; }
+.ats-layout-developer h1 { color: white; }
+.ats-layout-developer .ats-profession { font-family: 'Courier New', monospace; color: #dce5e9; }
+.ats-layout-developer .ats-contacts { margin-top: 16px; }
+.ats-layout-developer .ats-contacts span::after { color: #c7d1da; }
+.ats-layout-developer h2 { font-family: 'Courier New', monospace; font-size: 13px; text-transform: uppercase; padding: 6px 0; border-top: 1px solid #8e9ba4; border-bottom: 0; }
+.ats-layout-developer .ats-section-projects .ats-entry { border-left: 2px solid #8b9aa5; padding-left: 15px; }
+.ats-layout-fellowship { padding: 43px 55px; }
+.ats-layout-fellowship h1 { font-weight: 400; }
+.ats-layout-fellowship .ats-profession { font-style: italic; font-size: 17px; }
+.ats-layout-fellowship .ats-contacts { border: 1px solid #b3b8bd; padding: 10px; margin-top: 16px; }
+.ats-layout-fellowship h2 { text-align: center; border-top: 1px solid #b9bdc1; padding-top: 9px; font-size: 19px; }
+.ats-layout-essential { padding: 32px 38px; font-size: 13px; }
+.ats-layout-essential h1 { text-transform: uppercase; letter-spacing: -.02em; }
+.ats-layout-essential h2 { border: 0; border-bottom: 1px solid #333; width: fit-content; min-width: 150px; padding-bottom: 3px; }
+.ats-layout-essential .ats-nameplate { margin-bottom: 17px; }
+.ats-layout-essential .ats-entry { margin-top: 7px; }
+.ats-layout-essential ul { margin-top: 3px; }
+.ats-layout-analyst .ats-nameplate { background: #edf2f6; margin: -42px -45px 24px; padding: 29px 45px; border-top: 8px solid #29475e; border-bottom: 0; }
+.ats-layout-analyst h2 { background: #edf2f6; border: 0; border-left: 4px solid #29475e; padding: 7px 12px; text-transform: uppercase; font-size: 12px; letter-spacing: .08em; }
+.ats-layout-analyst .ats-entry + .ats-entry { padding-top: 10px; border-top: 1px solid #dce2e7; }
+.ats-layout-intern .ats-nameplate { padding-bottom: 20px; border-bottom: 4px solid var(--ats-accent); }
+.ats-layout-intern .ats-profession { font-size: 12px; text-transform: uppercase; letter-spacing: .15em; }
+.ats-layout-intern h2 { border: 0; font-size: 19px; padding-bottom: 3px; }
+.ats-layout-intern .ats-section-education { background: #f2f4f5; padding: 14px 17px; }
+.ats-layout-intern .ats-section-projects .ats-entry + .ats-entry { border-top: 1px solid #c5ccd1; padding-top: 12px; }
+.ats-layout-editorial h1 { font-weight: 400; letter-spacing: -.05em; }
+.ats-layout-editorial .ats-nameplate { border: 0; padding: 0; margin-bottom: 32px; }
+.ats-layout-editorial .ats-profession { font-size: 19px; font-style: italic; }
+.ats-layout-editorial h2 { font-size: 21px; font-weight: 400; padding-bottom: 7px; border-bottom: 1px solid #8f979e; }
+.ats-layout-editorial .ats-date-eyebrow { font-family: Arial, sans-serif; font-size: 10px; text-transform: uppercase; letter-spacing: .13em; }
+.ats-layout-leadership .ats-nameplate { border-top: 10px solid #202c38; border-bottom: 0; padding-top: 19px; }
+.ats-layout-leadership h1 { text-transform: uppercase; letter-spacing: -.03em; }
+.ats-layout-leadership h2 { background: #202c38; color: white; border: 0; padding: 7px 12px; font-size: 12px; letter-spacing: .14em; }
+.ats-layout-leadership h3 { font-size: 16px; }
+.ats-layout-portfolio .ats-nameplate { padding: 23px 20px; border: 2px solid #344753; }
+.ats-layout-portfolio h2 { font-size: 12px; letter-spacing: .15em; border-bottom: 2px solid #344753; padding-bottom: 7px; }
+.ats-layout-portfolio .ats-section-projects h3 { font-size: 19px; font-weight: 600; }
+.ats-layout-portfolio .ats-section-projects .ats-entry + .ats-entry { border-top: 1px solid #aeb9c1; padding-top: 17px; }
+.ats-layout-foundation .ats-nameplate { border-bottom: 2px solid #293b45; padding-bottom: 13px; }
+.ats-layout-foundation h1 { font-variant: small-caps; }
+.ats-layout-foundation h2 { background: #eff0ef; padding: 5px 9px; border: 0; font-size: 12px; }
+.ats-layout-foundation .ats-section-education h3 { font-size: 16px; }
+.ats-layout-serif { padding: 45px 55px; }
+.ats-layout-serif h1 { font-weight: 400; }
+.ats-layout-serif .ats-profession { font-style: italic; font-size: 18px; }
+.ats-layout-serif .ats-contacts { border-left: 2px solid #89939a; padding-left: 15px; margin-top: 15px; }
+.ats-layout-serif h2 { font-size: 18px; border-bottom: 1px solid #9ea6ac; padding-bottom: 6px; }
+.ats-layout-serif .ats-entry h3 { font-size: 16px; }
+@media print {
+  .ats-document, .ats-document * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .ats-document .ats-nameplate { break-inside: avoid; }
+  .ats-document section { break-inside: auto; page-break-inside: auto; }
+}

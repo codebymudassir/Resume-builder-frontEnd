@@ -1,152 +1,57 @@
-﻿import { BriefcaseBusiness, Globe, Linkedin, Mail, MapPin, Phone, User, Upload, X } from 'lucide-react'
-import React, { useState } from 'react'
+import { useEffect, useState } from 'react';
+import { User, Upload, X } from 'lucide-react';
 
-const PersonalInfo = ({data, onchange, removeBackground, setRemoveBackground}) => {
+const fields = [
+  { label: 'Full name', key: 'full_name', required: true, placeholder: 'e.g. Alex Morgan', autoComplete: 'name' },
+  { label: 'Professional title', key: 'profession', placeholder: 'e.g. Product Designer', autoComplete: 'organization-title' },
+  { label: 'Email address', key: 'email', type: 'email', required: true, placeholder: 'alex@example.com', autoComplete: 'email' },
+  { label: 'Phone number', key: 'phone', type: 'tel', placeholder: '+92 300 1234567', autoComplete: 'tel' },
+  { label: 'Location', key: 'location', placeholder: 'City, Country', autoComplete: 'address-level2' },
+  { label: 'LinkedIn profile', key: 'linkedin', type: 'url', placeholder: 'https://linkedin.com/in/yourname' },
+  { label: 'Website or portfolio', key: 'website', type: 'url', placeholder: 'https://yourportfolio.com' },
+];
 
-  const handleChange = (field, value) => {
-    onchange({
-      ...data,
-      [field]: value,
-    });
-  }
+const PersonalInfo = ({ data, onchange, removeBackground, setRemoveBackground, hidePhoto = false }) => {
+  const [imagePreview, setImagePreview] = useState('');
+  const [imageError, setImageError] = useState('');
+  useEffect(() => {
+    if (!(data.image instanceof File)) { setImagePreview(data.image || ''); return; }
+    const url = URL.createObjectURL(data.image);
+    setImagePreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [data.image]);
 
-  const fields = [
-    {label: 'Full Name', key: 'full_name', required: true, icon: User, type: 'text'},
-    {label: 'Email Address', key: 'email', required: true, icon: Mail, type: 'email'},
-    {label: 'Phone Number', key: 'phone', icon: Phone, type: 'tel'},
-    {label: 'Location', key: 'location', icon: MapPin, type: 'text'},
-    {label: 'Profession', key: 'profession', icon: BriefcaseBusiness, type: 'text'},
-    {label: 'Linkedin Profile', key: 'linkedin', icon: Linkedin, type: 'url'},
-    {label: 'Website Url', key: 'website', icon: Globe, type: 'url'},
-  ]
+  const handleChange = (field, value) => onchange({ ...data, [field]: value });
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="text-center">
-        <h3 className={`text-2xl font-bold mb-2 ${
-          'text-slate-800'
-        }`}>
-          Personal Information
-        </h3>
-        <p className={`text-sm ${
-          'text-slate-500'
-        }`}>
-          Get started with your personal information
-        </p>
-      </div>
-
-      {/* Image Upload */}
-      <div className={`flex flex-col items-center p-6 rounded-2xl transition-all duration-300 ${
-        'bg-gradient-to-br from-slate-50 to-white border border-slate-200 hover:shadow-lg hover:shadow-slate-200/50'
-      }`}>
-        <label className="flex flex-col items-center cursor-pointer group">
-          {data.image ? (
-            <div className="relative">
-              <img
-                src={
-                  typeof data.image === "string"
-                    ? data.image
-                    : URL.createObjectURL(data.image)
-                }
-                alt="Profile"
-                className="w-28 h-28 object-cover rounded-full border-4 border-green-500 shadow-lg group-hover:scale-105 transition-transform duration-300"
-              />
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  handleChange("image", null);
-                }}
-                className="absolute -bottom-1 -right-1 w-8 h-8 bg-red-500 rounded-full flex items-center justify-center shadow-lg hover:bg-red-600 transition-colors"
-              >
-                <X className="w-4 h-4 text-white" />
-              </button>
-            </div>
-          ) : (
-            <div className={`flex flex-col items-center p-4 rounded-full transition-all duration-300 ${
-              'bg-slate-100 group-hover:bg-slate-200'
-            }`}>
-              <User className={`w-12 h-12 text-slate-500}`} />
-            </div>
-          )}
-          <span className={`mt-3 text-sm font-medium ${
-            'text-slate-600'
-          } group-hover:text-green-600 transition-colors`}>
-            {data.image ? 'Change Photo' : 'Upload Photo'}
-          </span>
-          <input
-            type="file"
-            accept="image/jpeg, image/png"
-            className="hidden"
-            onChange={(e) => handleChange("image", e.target.files[0])}
-          />
-        </label>
-
-        {typeof data.image === "object" && (
-          <div className={`mt-4 flex items-center gap-3 p-3 rounded-xl ${
-            'bg-slate-100'
-          }`}>
-            <span className={`text-sm font-medium ${
-              'text-slate-700'
-            }`}>
-              Remove Background
-            </span>
-            <label className="relative inline-flex items-center cursor-pointer">
-              <input
-                type="checkbox"
-                className="sr-only peer"
-                onChange={() => setRemoveBackground((prev) => !prev)}
-                checked={removeBackground}
-              />
-              <div className={`w-11 h-6 rounded-full peer-checked:bg-green-500 transition-all duration-200 ${
-                'bg-slate-300'
-              }`}></div>
-              <span className="absolute left-1 top-1 w-4 h-4 bg-white rounded-full transition-all duration-200 peer-checked:translate-x-5 shadow-md"></span>
-            </label>
+    <div className="personal-info-form">
+      <div className="personal-info-heading"><h3>Personal information</h3><p>Make it easy for employers to get in touch.</p></div>
+      {!hidePhoto && <div className="personal-photo-card">
+        <div className="personal-photo-preview">{imagePreview ? <img src={imagePreview} alt="Your profile" /> : <User size={28} />}</div>
+        <div className="personal-photo-copy"><strong>Profile photo <span>Optional</span></strong><p>Use a clear, professional headshot.</p>
+          <div className="personal-photo-actions">
+            <label className="personal-photo-upload"><Upload size={14} />{imagePreview ? 'Change photo' : 'Upload photo'}<input type="file" accept="image/jpeg,image/png" aria-label="Upload profile photo" onChange={e => {
+              const file = e.target.files?.[0];
+              if (!file) return;
+              if (!['image/jpeg', 'image/png'].includes(file.type)) { setImageError('Please choose a JPG or PNG image.'); e.target.value = ''; return; }
+              setImageError(''); handleChange('image', file); e.target.value = '';
+            }} /></label>
+            {imagePreview && <button type="button" aria-label="Remove profile photo" onClick={() => { handleChange('image', ''); setRemoveBackground(false); }}><X size={16} /></button>}
           </div>
-        )}
-      </div>
-
-      {/* Form Fields */}
-      <div className="space-y-4">
-        {fields.map((field) => {
-          const Icon = field.icon;
-          return (
-            <div key={field.key} className="space-y-2">
-              <label className={`flex items-center gap-2 text-sm font-semibold ${
-                'text-slate-700'
-              }`}>
-                <Icon className={`w-4 h-4 ${
-                  'text-green-600'
-                }`} />
-                {field.label}
-                {field.required && <span className="text-red-500">*</span>}
-              </label>
-
-              <div className={`relative rounded-xl transition-all duration-300 ${
-                'bg-slate-50 border border-slate-200 focus-within:border-green-500 focus-within:ring-2 focus-within:ring-green-500/20'
-              }`}>
-                <input
-                  type={field.type}
-                  value={data[field.key] || ''}
-                  onChange={(e) => handleChange(field.key, e.target.value)}
-                  className={`w-full px-4 py-3 rounded-xl bg-transparent outline-none transition-all duration-300 ${
-                    'text-slate-800 placeholder-slate-400'
-                  }`}
-                  placeholder={`Enter your ${field.label.toLowerCase()}`}
-                  required={field.required}
-                />
-              </div>
-            </div>
-          );
-        })}
+          <small>JPG or PNG</small>
+        </div>
+      </div>}
+      {hidePhoto && <p className="personal-ats-note">This ATS-friendly template uses a text-only layout. Your contact details appear at the top of the resume.</p>}
+      {imageError && <p role="alert" className="text-sm text-red-600">{imageError}</p>}
+      {!hidePhoto && data.image instanceof File && <label className="personal-background-toggle"><input type="checkbox" checked={removeBackground} onChange={e => setRemoveBackground(e.target.checked)} /> Remove photo background when saving</label>}
+      <div className="personal-fields">
+        {fields.map(field => <div className="personal-field" key={field.key}>
+          <label htmlFor={`personal-${field.key}`}>{field.label}{field.required && <span aria-hidden="true"> *</span>}</label>
+          <input id={`personal-${field.key}`} type={field.type || 'text'} value={data[field.key] || ''} onChange={e => handleChange(field.key, e.target.value)} placeholder={field.placeholder} autoComplete={field.autoComplete} required={field.required} />
+        </div>)}
       </div>
     </div>
-  )
-}
+  );
+};
 
-export default PersonalInfo
-
-
+export default PersonalInfo;

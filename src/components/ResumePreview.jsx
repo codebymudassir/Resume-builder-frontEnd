@@ -1,3 +1,5 @@
+import ATSPreview from './templates/ATSPreview.jsx';
+import { findResumeTemplate } from '../data/resumeTemplates';
 import React from 'react';
 import ClassicTemplate from './templates/ClassicTemplate.jsx';
 import ModernTemplate from './templates/ModernTemplate.jsx';
@@ -12,6 +14,7 @@ import ATSClassicTemplate from './templates/ATSClassicTemplate.jsx';
 const ResumePreview = ({ data, template, accentColor, classes = '', isLoading = false }) => {
 
   const renderTamplate = () => {
+    if (findResumeTemplate(template)) return <ATSPreview data={data} template={template} accentColor={accentColor} />;
     switch (template) {
       case 'modern':
         return <ModernTemplate data={data} accentColor={accentColor} />;
@@ -101,7 +104,7 @@ const ResumePreview = ({ data, template, accentColor, classes = '', isLoading = 
             {isLoading ? <ResumeSkeleton /> : renderTamplate()}
           </div>
 
-          {!isLoading && (
+          {!isLoading && !findResumeTemplate(template) && (
             <div
               className="absolute bottom-0 left-0 h-[3px] sm:h-1 w-full transition-all duration-300"
               style={{ backgroundColor: accentColor }}

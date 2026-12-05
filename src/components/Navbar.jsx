@@ -1,53 +1,32 @@
-import React from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useRef, useState } from 'react';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { useDispatch, useSelector } from 'react-redux';
+import { Menu, X, LogOut, LayoutDashboard, LayoutTemplate } from 'lucide-react';
+import { logout } from '../app/features/authSlice';
 import logo from '../../public/logo.svg';
-import { logout } from "../app/features/authSlice";
-import { useSelector } from "react-redux";
-import { useDispatch } from "react-redux";
-import { LogOut } from "lucide-react";
+import './Navbar.css';
 
-const Navbar = () => {
-  const navigate = useNavigate();
-  const { user } = useSelector((state) => state.auth);
+export default function Navbar({ variant = 'workspace' }) {
+  const { user } = useSelector(state => state.auth);
   const dispatch = useDispatch();
-
-  const logOutUser = () => {
-    dispatch(logout());
-    navigate("/");
-  };
-
-  return (
-    <header className="sticky top-0 z-50 transition-all duration-300 bg-white/95 backdrop-blur-xl shadow-lg shadow-slate-200/50 border-b border-slate-200/50">
-      <nav className="max-w-7xl mx-auto px-4 md:px-8 py-3">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          {/* Left Section - Logo */}
-          <Link to="/" className="flex items-center gap-2">
-            <img src={logo} alt="Resume Builder" className="h-10 w-auto" />
-          </Link>
-
-          {/* Center section intentionally left empty (Analyze moved to dashboard) */}
-
-          {/* Right Section - User Info & Logout */}
-          <div className="flex items-center gap-3">
-            {/* User Greeting */}
-            <div className="hidden sm:block px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700">
-              <span className="text-sm">Hi, </span>
-              <span className="font-semibold">{user?.name}</span>
-            </div>
-
-            {/* Logout Button */}
-            <button
-              onClick={logOutUser}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl font-medium transition-all duration-300 bg-red-50 hover:bg-red-100 text-red-600"
-            >
-              <LogOut className="w-4 h-4" />
-              <span className="hidden sm:inline">Logout</span>
-            </button>
-          </div>
-        </div>
-      </nav>
-    </header>
-  );
-};
-
-export default Navbar;
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [open, setOpen] = useState(false);
+  const menuButton = useRef(null);
+  const header = useRef(null);
+  const isPublic = variant === 'public';
+  useEffect(() => { setOpen(false); }, [location.pathname, location.search]);
+  useEffect(() => {
+    if (!open) return;
+    const keydown = event => { if (event.key === 'Escape') { setOpen(false); menuButton.current?.focus(); } };
+    const outside = event => { if (!header.current?.contains(event.target)) setOpen(false); };
+    document.addEventListener('keydown', keydown);
+    document.addEventListener('pointerdown', outside);
+    return () => { document.removeEventListener('keydown', keydown); document.removeEventListener('pointerdown', outside); };
+  }, [open]);
+  const signOut = () => { dispatch(logout()); setOpen(false); navigate('/'); };
+  const close = () => setOpen(false);
+  const navigation = isPublic ? <><a href="#features" onClick={close}>Features</a><a href="#templates" onClick={close}>Templates</a><a href="#how-it-works" onClick={close}>How it works</a><a href="#faq" onClick={close}>FAQs</a></> : <><NavLink to="/app" end onClick={close}><LayoutDashboard size={16} /> Dashboard</NavLink><NavLink to="/app/templates" onClick={close}><LayoutTemplate size={16} /> Templates</NavLink><NavLink to="/interview-agent" onClick={close}>Interview practice</NavLink></>;
+  const actions = user ? <>{isPublic ? <Link className="site-nav-primary" to="/app" onClick={close}>My dashboard</Link> : <span className="site-nav-user"><span className="site-nav-avatar">{user.name?.trim().charAt(0).toUpperCase() || 'U'}</span><span>{user.name?.split(' ')[0] || 'My account'}</span></span>}<button className="site-nav-logout" onClick={signOut} aria-label="Sign out"><LogOut size={16} /><span>Sign out</span></button></> : <><Link className="site-nav-login" to="/app?state=login" onClick={close}>Log in</Link><Link className="site-nav-primary" to="/app?state=register" onClick={close}>Get started</Link></>;
+  return <header className="site-header no-print" ref={header}><nav className="site-nav" aria-label="Main navigation"><Link className="site-brand" to="/" aria-label="Resume Builder home"><img src={logo} alt="Resume Builder" /><span>{isPublic ? 'BUILD YOUR NEXT CHAPTER' : 'WORKSPACE'}</span></Link><div className="site-nav-desktop-links">{navigation}</div><div className="site-nav-desktop-actions">{actions}</div><button ref={menuButton} className="site-menu-button" aria-label={open ? 'Close navigation' : 'Open navigation'} aria-expanded={open} aria-controls="site-mobile-navigation" onClick={() => setOpen(value => !value)}>{open ? <X size={22} /> : <Menu size={22} />}</button></nav>{open && <div className="site-mobile-navigation" id="site-mobile-navigation"><div className="site-mobile-links">{navigation}</div><div className="site-mobile-actions">{actions}</div></div>}</header>;
+}

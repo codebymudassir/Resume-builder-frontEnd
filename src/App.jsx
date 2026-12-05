@@ -9,6 +9,7 @@ import PageNotFound from './pages/PageNotFound.jsx'
 // ✅ Lazy load for initial bundle split
 const Home = React.lazy(() => import('./pages/Home.jsx'))
 const Layout = React.lazy(() => import('./pages/Layout.jsx'))
+const Templates = React.lazy(() => import('./pages/Templates.jsx'))
 const Dashboard = React.lazy(() => import('./pages/Dashboard.jsx'))
 const ResumeBuilder = React.lazy(() => import('./pages/ResumeBuilder.jsx'))
 const ResumeAnalyzer = React.lazy(() => import('./components/ResumeAnalyzer.jsx'))
@@ -77,6 +78,7 @@ const App = () => {
           <Route path='/' element={<Home />} />
           <Route path='app' element={<Layout />}>
             <Route index element={<Dashboard />} />
+            <Route path='templates' element={<Templates />} />
             <Route path='builder/:resumeId' element={<ResumeBuilder />} />
           </Route>
           <Route path='view/:resumeId' element={<Preview />} />
