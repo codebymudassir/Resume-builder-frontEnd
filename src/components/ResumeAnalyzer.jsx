@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useRef } from "react";
-import { Link } from "react-router-dom";
-import { ArrowLeft, UploadCloud, AlertCircle, Sparkles, Target, TrendingUp, Award, CheckCircle, XCircle } from "lucide-react";
+import React, { useState, useEffect } from "react";
+import ToolHeader from "./ToolHeader";
+import { ScanText, UploadCloud, AlertCircle, Sparkles, Target, CheckCircle } from "lucide-react";
 
 const API_URL = `${import.meta.env.VITE_BASE_URL}/api/ai/analyze-resume`;
 
@@ -8,21 +8,16 @@ const API_URL = `${import.meta.env.VITE_BASE_URL}/api/ai/analyze-resume`;
 const ScoreRing = ({ score }) => {
   const radius = 60;
   const circ = 2 * Math.PI * radius;
+  const color = score >= 75 ? "#087f67" : score >= 50 ? "#99661a" : "#b44747";
   const progress = (score / 100) * circ;
 
-  const scoreInfo = score >= 75
-    ? { color: "#10b981", label: "Excellent", bg: "from-emerald-50 to-green-50" }
-    : score >= 50
-      ? { color: "#f59e0b", label: "Good", bg: "from-amber-50 to-yellow-50" }
-      : { color: "#ef4444", label: "Needs Work", bg: "from-red-50 to-rose-50" };
-
   return (
-    <div className={`relative w-48 h-48 rounded-full bg-gradient-to-br ${scoreInfo.bg} p-4`}>
+    <div className="relative shrink-0">
       <svg width="180" height="180" className="transform -rotate-90">
         <defs>
           <linearGradient id="scoreGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor={scoreInfo.color} />
-            <stop offset="100%" stopColor={`${scoreInfo.color}aa`} />
+            <stop offset="0%" stopColor={color} />
+            <stop offset="100%" stopColor={`${color}aa`} />
           </linearGradient>
         </defs>
         <circle
@@ -43,8 +38,8 @@ const ScoreRing = ({ score }) => {
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
         <span
-          className="text-5xl font-black"
-          style={{ color: scoreInfo.color, lineHeight: 1 }}
+          className="text-5xl font-semibold"
+          style={{ color: color, lineHeight: 1 }}
         >
           {score}
         </span>
@@ -74,33 +69,12 @@ const Chip = ({ label, color }) => {
 };
 
 /* ─── Section Card ────────────────────────────────────────────────────────── */
-const Card = ({ children, className = "", highlight = false }) => (
-  <div
-    className={`
-      rounded-2xl border p-6 transition-all duration-300
-      ${highlight
-        ? "border-indigo-200 bg-gradient-to-br from-indigo-50 via-white to-white shadow-lg shadow-indigo-100/50"
-        : "border-gray-200 bg-white hover:shadow-md hover:border-gray-300"
-      }
-      ${className}
-    `}
-  >
-    {children}
-  </div>
-);
-
-const SectionTitle = ({ children, icon: Icon }) => (
-  <div className="flex items-center gap-2.5 mb-5">
-    {Icon && <Icon className="w-4 h-4 text-indigo-600" />}
-    <p className="text-xs font-bold tracking-[0.25em] uppercase text-gray-500">
-      {children}
-    </p>
-  </div>
+const Card = ({ children, className = "" }) => (
+  <div className={`tool-card ${className}`}>{children}</div>
 );
 
 /* ─── Upload Zone ─────────────────────────────────────────────────────────── */
 const UploadZone = ({ onText, dragging, setDragging }) => {
-  const fileRef = useRef();
   const [fileError, setFileError] = useState(null);
   const [extracting, setExtracting] = useState(false);
 
@@ -179,53 +153,17 @@ const UploadZone = ({ onText, dragging, setDragging }) => {
 
   return (
     <div>
-      <div
-        onClick={() => fileRef.current.click()}
+      <label
+        className={`tool-drop ${dragging ? "is-active" : ""}`}
         onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
         onDragLeave={() => setDragging(false)}
         onDrop={(e) => { e.preventDefault(); setDragging(false); handleFile(e.dataTransfer.files[0]); }}
-        className={`
-          relative border-2 border-dashed rounded-2xl p-12 text-center cursor-pointer
-          transition-all duration-300 flex flex-col items-center justify-center gap-4
-          ${dragging
-            ? "border-indigo-500 bg-indigo-50 scale-[1.01]"
-            : "border-gray-300 hover:border-indigo-400 hover:bg-indigo-50/30"
-          }
-        `}
       >
-        <input
-          ref={fileRef}
-          type="file"
-          accept=".txt,.pdf"
-          className="hidden"
-          onChange={(e) => handleFile(e.target.files[0])}
-        />
-
-        {extracting ? (
-          <div className="flex flex-col items-center gap-3">
-            <div className="w-12 h-12 border-4 border-gray-200 border-t-indigo-500 rounded-full animate-spin" />
-            <p className="text-indigo-600 font-semibold text-sm">Extracting from PDF...</p>
-          </div>
-        ) : (
-          <>
-            <div className={`
-              w-16 h-16 rounded-2xl flex items-center justify-center transition-all duration-300
-              ${dragging ? "bg-indigo-500 shadow-lg shadow-indigo-500/30" : "bg-indigo-100"}
-            `}>
-              <UploadCloud className={`w-8 h-8 ${dragging ? "text-white" : "text-indigo-500"}`} />
-            </div>
-            <div className="flex flex-col items-center gap-1.5">
-              <p className="text-gray-800 font-semibold text-lg">
-                Drop your resume here
-              </p>
-              <p className="text-gray-500 text-sm">
-                <span className="text-indigo-600 font-medium">.pdf</span> or{" "}
-                <span className="text-indigo-600 font-medium">.txt</span> · or click to browse
-              </p>
-            </div>
-          </>
-        )}
-      </div>
+        <input type="file" accept=".txt,.pdf" aria-label="Upload resume" onChange={(e) => handleFile(e.target.files[0])} />
+        <UploadCloud size={28} />
+        <strong>{extracting ? "Reading your PDF..." : "Drop your resume here"}</strong>
+        <small>PDF or TXT · Click to browse</small>
+      </label>
 
       {fileError && (
         <div className="mt-4 bg-red-50 border border-red-200 rounded-xl p-4 text-red-700 text-sm flex items-center gap-3">
@@ -293,64 +231,31 @@ export default function ResumeAnalyzer() {
     : null;
 
   return (
-    <div className="min-h-screen bg-gray-50 py-12 px-4 pb-24">
-      <div className="max-w-3xl mx-auto">
-
-        {/* Header */}
-        <div className="text-center mb-12">
-          {/* Back Link */}
-          <Link
-            to="/app"
-            className="inline-flex items-center gap-2 text-sm font-medium text-gray-600 hover:text-indigo-600 transition-colors mb-8 group"
-          >
-            <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-1" />
-            Back to Dashboard
-          </Link>
-
-          {/* Badge */}
-          <div className="inline-flex items-center gap-2 rounded-full px-4 py-2 mb-6 bg-indigo-100 border border-indigo-200">
-            <span className="w-2 h-2 rounded-full bg-indigo-500 animate-pulse" />
-            <span className="text-xs font-bold tracking-widest uppercase text-indigo-700">
-              AI-Powered Analysis
-            </span>
-          </div>
-
-          {/* Title */}
-          <h1 className="text-4xl md:text-5xl font-black mb-4 text-gray-900">
-            Get Your Resume
-            <span className="block bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
-              ATS Scored Instantly
-            </span>
-          </h1>
-          <p className="text-gray-600 text-base max-w-lg mx-auto leading-relaxed">
-            Upload or paste your resume and receive an <span className="text-indigo-600 font-semibold">ATS compatibility score</span> with actionable improvement tips.
-          </p>
-        </div>
+    <main className="tool-page">
+      <div className="tool-inner">
+        <ToolHeader icon={ScanText} tone="blue" title="Resume analyzer">
+          Check your resume's ATS compatibility and see where you can improve it.
+        </ToolHeader>
 
         {!analysis && !loading ? (
           /* ── INPUT PANEL ── */
-          <div className="flex flex-col gap-6">
+          <div className="tool-card flex flex-col gap-4">
+            <h2>Your resume</h2>
             <UploadZone onText={setResumeText} dragging={dragging} setDragging={setDragging} />
 
-            {/* Divider */}
-            <div className="flex items-center gap-5">
-              <div className="flex-1 h-px bg-gradient-to-r from-transparent via-gray-300 to-gray-300" />
-              <span className="text-xs font-bold tracking-widest text-gray-400">OR PASTE TEXT</span>
-              <div className="flex-1 h-px bg-gradient-to-r from-gray-300 to-transparent" />
-            </div>
-
-            {/* Textarea */}
+            <label htmlFor="resume-text" className="font-medium text-sm">Resume text</label>
             <textarea
+              id="resume-text"
               value={resumeText}
               onChange={(e) => setResumeText(e.target.value)}
-              placeholder="Paste your resume content here..."
-              rows={10}
+              placeholder="Paste your resume here, or review the text from your file."
+              rows={7}
               className={`
                 w-full rounded-2xl p-5 text-sm leading-relaxed resize-y
-                transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/20
+                transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-emerald-500/20
                 bg-white border border-gray-300
                 text-gray-800 placeholder-gray-400
-                hover:border-gray-400 focus:border-indigo-500
+                hover:border-gray-400 focus:border-emerald-500
               `}
             />
 
@@ -368,15 +273,7 @@ export default function ResumeAnalyzer() {
             <button
               onClick={analyze}
               disabled={loading || !resumeText.trim()}
-              className={`
-                w-full py-4 rounded-2xl font-bold text-base tracking-wide
-                flex items-center justify-center gap-3 transition-all duration-300
-                disabled:opacity-50 disabled:cursor-not-allowed
-                ${loading
-                  ? "bg-gray-200 text-gray-500"
-                  : "bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white shadow-lg shadow-indigo-500/25 hover:shadow-indigo-500/40 hover:-translate-y-0.5"
-                }
-              `}
+              className="tool-primary self-end"
             >
               {loading ? (
                 <>
@@ -393,15 +290,15 @@ export default function ResumeAnalyzer() {
           </div>
         ) : loading ? (
           /* ── ANIMATED LOADING STATE ── */
-          <div className="flex flex-col items-center justify-center py-20 gap-8">
+          <div role="status" className="tool-card flex flex-col items-center justify-center py-20 gap-8">
             <div className="relative">
-              <div className="w-24 h-24 border-4 border-indigo-100 border-t-indigo-600 rounded-full animate-spin" />
+              <div className="w-24 h-24 border-4 border-emerald-100 border-t-emerald-600 rounded-full animate-spin" />
               <div className="absolute inset-0 flex items-center justify-center">
-                <Sparkles className="w-8 h-8 text-indigo-600 animate-pulse" />
+                <Sparkles className="w-8 h-8 text-emerald-600 animate-pulse" />
               </div>
             </div>
             <div className="text-center space-y-3">
-              <div className="flex items-center justify-center gap-3 text-xl font-bold text-gray-800 transition-all duration-500">
+              <div className="flex items-center justify-center gap-3 text-xl font-semibold text-gray-800 transition-all duration-500">
                 <span>{loadingSteps[loadingStep].icon}</span>
                 <span>{loadingSteps[loadingStep].text}</span>
               </div>
@@ -411,7 +308,7 @@ export default function ResumeAnalyzer() {
               {loadingSteps.map((_, i) => (
                 <div
                   key={i}
-                  className={`h-1.5 w-8 rounded-full transition-all duration-500 ${i <= loadingStep ? 'bg-indigo-600 w-12' : 'bg-gray-200'}`}
+                  className={`h-1.5 w-8 rounded-full transition-all duration-500 ${i <= loadingStep ? 'bg-emerald-600 w-12' : 'bg-gray-200'}`}
                 />
               ))}
             </div>
@@ -421,11 +318,11 @@ export default function ResumeAnalyzer() {
           <div className="flex flex-col gap-6">
 
             {/* Score + Summary Card */}
-            <Card highlight className="flex flex-col sm:flex-row items-center gap-8">
+            <Card className="flex flex-col sm:flex-row items-center gap-8">
               <ScoreRing score={analysis.score} />
               <div className="flex-1 text-center sm:text-left">
-                <div className="flex items-center justify-center sm:justify-start gap-3 mb-4">
-                  <h2 className="text-2xl font-bold text-gray-900">
+                <div className="flex flex-wrap items-center justify-center sm:justify-start gap-3 mb-4">
+                  <h2 className="text-2xl font-semibold text-gray-900">
                     Your Resume Score
                   </h2>
                   {scoreLabel && <Chip label={scoreLabel.text} color={scoreLabel.color} />}
@@ -438,15 +335,16 @@ export default function ResumeAnalyzer() {
 
             {/* Detailed Insights Card */}
             <Card>
-              <div className="flex gap-2 mb-6 p-1 bg-gray-100 rounded-xl">
+              <div className="tool-tabs flex gap-2 mb-6 p-1 bg-gray-100 rounded-xl">
                 {["strengths", "weaknesses", "pro_tips"].map((t) => (
                   <button
                     key={t}
+                    aria-pressed={tab === t}
                     onClick={() => setTab(t)}
                     className={`
-                      flex-1 px-4 py-2.5 rounded-lg text-sm font-bold capitalize transition-all duration-300
+                      flex-1 px-4 py-2.5 rounded-lg text-sm font-semibold capitalize transition-all duration-300
                       ${tab === t
-                        ? "bg-white text-indigo-600 shadow-sm"
+                        ? "bg-white text-emerald-600 shadow-sm"
                         : "text-gray-500 hover:text-gray-700"
                       }
                     `}
@@ -474,7 +372,7 @@ export default function ResumeAnalyzer() {
                     <div
                       className={`
                         w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5
-                        text-xs font-bold border
+                        text-xs font-semibold border
                         ${tab === "strengths"
                           ? "bg-emerald-50 text-emerald-600 border-emerald-200"
                           : tab === "weaknesses"
@@ -497,11 +395,11 @@ export default function ResumeAnalyzer() {
             <button
               onClick={reset}
               className={`
-                w-full py-4 rounded-2xl font-bold text-base
+                w-full py-4 rounded-2xl font-semibold text-base
                 border-2 transition-all duration-300
                 border-gray-300 text-gray-600
-                hover:border-indigo-500 hover:text-indigo-600
-                bg-white hover:bg-indigo-50
+                hover:border-emerald-500 hover:text-emerald-600
+                bg-white hover:bg-emerald-50
               `}
             >
               ← Analyze Another Resume
@@ -509,6 +407,6 @@ export default function ResumeAnalyzer() {
           </div>
         )}
       </div>
-    </div>
+    </main>
   );
 }
